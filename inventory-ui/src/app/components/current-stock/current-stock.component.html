@@ -1,0 +1,94 @@
+<section class="card">
+  <h2>Current Stock</h2>
+
+  <!-- Filters -->
+  <form class="filters" (ngSubmit)="search()">
+    <div class="field">
+      <label for="warehouse">Warehouse</label>
+      <select id="warehouse" name="warehouse" [(ngModel)]="selectedWarehouseId" [disabled]="loadingMasters()">
+        <option [ngValue]="null">All warehouses</option>
+        @for (w of warehouses(); track w.id) {
+        <option [ngValue]="w.id">{{ w.code }} - {{ w.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="field">
+      <label for="item">Item</label>
+      <select id="item" name="item" [(ngModel)]="selectedItemId" [disabled]="loadingMasters()">
+        <option [ngValue]="null">All items</option>
+        @for (i of items(); track i.id) {
+        <option [ngValue]="i.id">{{ i.code }} - {{ i.name }}</option>
+        }
+      </select>
+    </div>
+
+    <label class="checkbox">
+      <input type="checkbox" name="includeZero" [(ngModel)]="includeZeroStock" />
+      Include zero stock
+    </label>
+
+    <div class="actions">
+      <button type="submit" class="btn primary" [disabled]="loadingReport()">Search</button>
+      <button type="button" class="btn" (click)="clear()" [disabled]="loadingReport()">Clear</button>
+    </div>
+  </form>
+
+  @if (mastersError(); as msg) {
+  <div class="alert error" role="alert">
+    {{ msg }}
+    <button type="button" class="link" (click)="loadMasters()">Retry</button>
+  </div>
+  }
+
+  <!-- Loading / error / empty / grid -->
+  @if (loadingReport()) {
+  <div class="state loading" role="status" aria-live="polite">
+    <span class="spinner" aria-hidden="true"></span>
+    Loading stock...
+  </div>
+  } @else if (reportError()) {
+  <div class="alert error" role="alert">
+    {{ reportError() }}
+    <button type="button" class="link" (click)="search()">Retry</button>
+  </div>
+  } @else if (report() && !hasRows()) {
+  <div class="state empty">
+    No stock found for the selected filters. Try changing the warehouse or item, or click Clear.
+  </div>
+  } @else if (report()) {
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          @for (col of columns; track col.key) {
+          <th [class.num]="col.numeric" [attr.aria-sort]="ariaSort(col.key)" (click)="sortBy(col.key)"
+            (keydown.enter)="sortBy(col.key)" tabindex="0" class="sortable">
+            {{ col.label }}
+            <span class="sort-icon">{{ sortIndicator(col.key) }}</span>
+          </th>
+          }
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of sortedRows(); track row.itemId + '-' + row.warehouseId) {
+        <tr>
+          <td>{{ row.itemCode }}</td>
+          <td>{{ row.itemName }}</td>
+          <td>{{ row.warehouseCode }} - {{ row.warehouseName }}</td>
+          <td class="num">{{ row.quantity | number: qtyFormat }} <span class="uom">{{ row.uom }}</span></td>
+          <td class="num">{{ row.averageRate | number: rateFormat }}</td>
+          <td class="num">{{ row.value | number: valueFormat }}</td>
+        </tr>
+        }
+      </tbody>
+      <tfoot>
+        <tr>
+          <td colspan="5" class="total-label">Total Value</td>
+          <td class="num total-value">{{ totalValue() | number: valueFormat }}</td>
+        </tr>
+      </tfoot>
+    </table>
+  </div>
+  }
+</section>
